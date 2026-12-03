@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'" />
+  <title>Redis &amp; Valkey Viewer — Data Inspector &amp; Console</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <ellipse cx="12" cy="6.5" rx="8.5" ry="3.5" stroke="#e04037" stroke-width="1.6" />
+          <path d="M3.5 6.5V12c0 1.93 3.8 3.5 8.5 3.5s8.5-1.57 8.5-3.5V6.5" stroke="#e04037" stroke-width="1.6" />
+          <path d="M3.5 12v5.5c0 1.93 3.8 3.5 8.5 3.5s8.5-1.57 8.5-3.5V12" stroke="#e04037" stroke-width="1.6" />
+        </svg>
+        <span class="brand-name">Redis &amp; Valkey</span>
+      </div>
+
+      <div class="divider-v"></div>
+
+      <button class="conn-pill" id="open-conn-btn" type="button" title="Connection settings">
+        <span class="status-dot live" id="conn-dot"></span>
+        <span class="conn-label mono" id="conn-label">sandbox://localhost:6379</span>
+        <span class="conn-mode" id="conn-mode-badge">Sandbox</span>
+      </button>
+
+      <div class="db-picker" id="db-picker">
+        <button class="db-trigger" id="db-trigger-btn" type="button" title="Logical database" aria-expanded="false">
+          <span class="db-prefix">DB</span>
+          <span class="db-current mono" id="db-current-label">0</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="db-popover hidden" id="db-popover" role="dialog" aria-label="Redis and Valkey databases">
+          <div class="db-pop-head">
+            <span class="db-pop-title" data-i18n="logicalDbs">Databases</span>
+            <span class="meta-text mono" id="db-count-meta">0–3</span>
+          </div>
+          <div class="db-grid" id="db-grid"></div>
+          <div class="db-pop-foot" id="db-pop-foot">
+            <button class="btn btn-secondary btn-sm" id="db-add-btn" type="button" style="width:100%">+ <span data-i18n="addDb">Add database</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <button class="cmd-trigger" id="open-palette-btn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span data-i18n="quickJump">Jump to key or command</span>
+        <kbd class="kbd">Ctrl K</kbd>
+      </button>
+    </div>
+
+    <div class="topbar-right">
+      <span class="ro-pill hidden mono" id="read-only-pill">READ-ONLY</span>
+
+      <button class="btn btn-danger-ghost btn-sm hidden" id="disconnect-lock-btn" type="button" title="Disconnect and wipe session">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span data-i18n="lockSession">Lock</span>
+      </button>
+
+      <button class="btn btn-icon" id="theme-toggle-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
+        <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg id="theme-icon-moon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+
+      <button class="btn btn-secondary btn-sm" id="open-io-btn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        <span data-i18n="importExport">Import / Export</span>
+      </button>
+
+      <button class="btn btn-primary btn-sm" id="new-key-btn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="newKey">New key</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Shell -->
+  <div class="app-shell">
+    <!-- Left Activity Rail -->
+    <nav class="activity-rail" aria-label="Primary views">
+      <button class="rail-btn active" data-view="browser" type="button" title="Key Browser">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+        <span class="rail-tooltip" data-i18n="navBrowser">Browser</span>
+      </button>
+      <button class="rail-btn" data-view="cli" type="button" title="CLI Console">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+        <span class="rail-tooltip" data-i18n="navCli">CLI</span>
+      </button>
+      <button class="rail-btn" data-view="telemetry" type="button" title="Memory & Telemetry">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span class="rail-tooltip" data-i18n="navTelemetry">Telemetry</span>
+      </button>
+      <button class="rail-btn" data-view="pubsub" type="button" title="Pub/Sub Monitor">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+        <span class="rail-tooltip" data-i18n="navPubsub">Pub/Sub</span>
+      </button>
+
+      <div class="rail-spacer"></div>
+
+      <button class="rail-btn" id="toggle-sidebar-btn" type="button" title="Toggle Key Sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+        <span class="rail-tooltip" data-i18n="toggleSidebar">Sidebar</span>
+      </button>
+    </nav>
+
+    <!-- Key Explorer Sidebar -->
+    <aside class="sidebar" id="key-sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <span class="sidebar-title" data-i18n="keysHeading">Keyspace</span>
+          <span class="key-count mono" id="key-count-badge">0 keys</span>
+          <div class="sidebar-actions">
+            <button class="btn btn-icon-sm" id="view-mode-btn" type="button" title="Toggle Tree / Flat view">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            </button>
+            <button class="btn btn-icon-sm" id="refresh-keys-btn" type="button" title="Refresh keys">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="search-box">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="key-filter-input" class="search-input mono" type="text" placeholder="Filter pattern (e.g. user:*)" autocomplete="off" />
+          <button class="clear-btn hidden" id="clear-filter-btn" type="button" aria-label="Clear filter">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="type-chips" id="type-filter-chips">
+          <button class="chip active" data-type="all" type="button">All</button>
+          <button class="chip" data-type="string" type="button">String</button>
+          <button class="chip" data-type="json" type="button">JSON</button>
+          <button class="chip" data-type="hash" type="button">Hash</button>
+          <button class="chip" data-type="list" type="button">List</button>
+          <button class="chip" data-type="set" type="button">Set</button>
+          <button class="chip" data-type="zset" type="button">ZSet</button>
+          <button class="chip" data-type="stream" type="button">Stream</button>
+          <button class="chip" data-type="geo" type="button">Geo</button>
+          <button class="chip" data-type="hll" type="button">HLL</button>
+          <button class="chip" data-type="bitmap" type="button">Bitmap</button>
+          <button class="chip" data-type="rejson" type="button">JSON Doc</button>
+          <button class="chip" data-type="bloom" type="button">Bloom</button>
+        </div>
+      </div>
+
+      <div class="bulk-bar hidden" id="bulk-bar">
+        <label class="bulk-select-label">
+          <input id="bulk-select-all" class="key-check" type="checkbox" aria-label="Select all visible keys" />
+          <span data-i18n="selectAll">Select all</span>
+        </label>
+        <span class="meta-text mono hidden" id="bulk-selected-count">0</span>
+        <div class="bulk-actions">
+          <button class="btn btn-danger-ghost btn-xs hidden" id="bulk-delete-btn" type="button" data-i18n="deleteSelected">Delete</button>
+          <div class="bulk-confirm hidden" id="bulk-confirm-group">
+            <button class="btn btn-primary btn-xs" id="bulk-confirm-btn" type="button" data-i18n="confirmDelete">Confirm</button>
+            <button class="btn btn-secondary btn-xs" id="bulk-cancel-btn" type="button" data-i18n="cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="key-list-scroll" id="key-tree-container" role="tree" aria-label="Redis and Valkey keys"></div>
+
+      <div class="load-more-bar hidden" id="load-more-bar">
+        <button class="btn btn-secondary btn-xs" id="load-more-keys-btn" type="button" style="width:100%" data-i18n="loadMoreKeys">Load more keys (SCAN)</button>
+      </div>
+
+      <div class="sidebar-footer">
+        <span class="meta-text mono" id="sidebar-mem-summary">0 B used</span>
+        <button class="btn-link mono" id="reset-demo-btn" type="button" data-i18n="resetDemo">Reset sample data</button>
+      </div>
+    </aside>
+
+    <!-- Resize Handle -->
+    <div class="resize-handle" id="sidebar-resizer" role="separator" aria-orientation="vertical"></div>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- VIEW 1: Key Browser & Value Inspector -->
+      <section class="view active" id="view-browser">
+        <!-- Empty State -->
+        <div class="empty-state" id="browser-empty-state">
+          <div class="empty-card">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.5" rx="8.5" ry="3.5"/><path d="M3.5 6.5V12c0 1.93 3.8 3.5 8.5 3.5s8.5-1.57 8.5-3.5V6.5"/><path d="M3.5 12v5.5c0 1.93 3.8 3.5 8.5 3.5s8.5-1.57 8.5-3.5V12"/></svg>
+            <h2 data-i18n="emptyTitle">Select a key to inspect</h2>
+            <p data-i18n="emptyDesc">Browse namespaced keys on the left, inspect structured JSON, hashes, sorted sets, and streams, or open the CLI console.</p>
+            <div class="empty-actions">
+              <button class="btn btn-primary btn-sm" id="empty-new-key-btn" type="button" data-i18n="newKey">New key</button>
+              <button class="btn btn-secondary btn-sm" id="empty-open-cli-btn" type="button" data-i18n="openCli">Open CLI</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Key Inspector -->
+        <div class="inspector hidden" id="key-inspector">
+          <!-- Key Meta Header -->
+          <div class="inspector-header">
+            <div class="key-identity">
+              <span class="type-badge" id="insp-type-badge">STRING</span>
+              <h1 class="key-title mono" id="insp-key-name">user:1001:profile</h1>
+              <button class="btn btn-icon-sm" id="copy-key-btn" type="button" title="Copy key name">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              </button>
+            </div>
+
+            <div class="inspector-meta-bar">
+              <div class="meta-pill">
+                <span class="meta-label">TTL</span>
+                <button class="meta-value mono editable-ttl" id="insp-ttl-btn" type="button" title="Click to edit TTL">No expiry</button>
+              </div>
+              <div class="meta-pill">
+                <span class="meta-label" data-i18n="sizeLabel">Size</span>
+                <span class="meta-value mono" id="insp-size">0 B</span>
+              </div>
+              <div class="meta-pill">
+                <span class="meta-label" data-i18n="encodingLabel">Encoding</span>
+                <span class="meta-value mono" id="insp-encoding">embstr</span>
+              </div>
+
+              <div class="inspector-actions">
+                <button class="btn btn-secondary btn-sm" id="rename-key-btn" type="button" data-i18n="rename">Rename</button>
+                <button class="btn btn-secondary btn-sm" id="refresh-key-btn" type="button" data-i18n="reload">Reload</button>
+                <button class="btn btn-danger-ghost btn-sm" id="delete-key-btn" type="button" data-i18n="delete">Delete</button>
+              </div>
+            </div>
+
+            <!-- Inline TTL Editor Popover -->
+            <div class="ttl-popover hidden" id="ttl-popover">
+              <label class="ttl-pop-label" data-i18n="setTtlSeconds">Set TTL (seconds, -1 to persist)</label>
+              <div class="ttl-pop-row">
+                <input id="ttl-input" class="input mono" type="number" min="-1" placeholder="3600" />
+                <button class="btn btn-primary btn-sm" id="ttl-save-btn" type="button" data-i18n="apply">Apply</button>
+                <button class="btn btn-secondary btn-sm" id="ttl-persist-btn" type="button" data-i18n="persist">Persist</button>
+                <button class="btn btn-icon-sm" id="ttl-cancel-btn" type="button" aria-label="Close">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Value Editor Body -->
+          <div class="inspector-body" id="inspector-body"></div>
+
+          <!-- Bottom Command Equivalent Bar -->
+          <div class="command-preview-bar">
+            <span class="cmd-preview-label">CLI</span>
+            <code class="cmd-preview-code mono" id="cmd-preview-text">GET user:1001:profile</code>
+            <button class="btn btn-icon-sm" id="copy-cmd-btn" type="button" title="Copy command">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Interactive CLI Console -->
+      <section class="view" id="view-cli">
+        <div class="panel-header">
+          <div>
+            <h2 data-i18n="cliTitle">Redis &amp; Valkey CLI Console</h2>
+            <p class="panel-sub" data-i18n="cliSub">Execute Redis or Valkey commands directly against the active database. Type HELP to list supported commands.</p>
+          </div>
+          <div class="panel-header-actions">
+            <div class="snippet-row">
+              <button class="chip mono" data-cli="PING">PING</button>
+              <button class="chip mono" data-cli="DBSIZE">DBSIZE</button>
+              <button class="chip mono" data-cli="KEYS *">KEYS *</button>
+              <button class="chip mono" data-cli="INFO">INFO</button>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="cli-clear-btn" type="button" data-i18n="clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="cli-terminal" id="cli-output" tabindex="0">
+          <div id="cli-history"></div>
+          <form class="cli-inline-form" id="cli-form">
+            <span class="cli-prompt mono" id="cli-prompt">127.0.0.1:6379[0]&gt;</span>
+            <input id="cli-input" class="cli-input mono" type="text" placeholder="Type a Redis or Valkey command (e.g. SET x 1 EX 15, HELP)" autocomplete="off" spellcheck="false" />
+          </form>
+        </div>
+      </section>
+
+      <!-- VIEW 3: Telemetry & Memory -->
+      <section class="view" id="view-telemetry">
+        <div class="panel-header">
+          <div>
+            <h2 data-i18n="telemetryTitle">Telemetry & Memory</h2>
+            <p class="panel-sub" data-i18n="telemetrySub">Live throughput, cache hit ratio, and memory distribution across data structures.</p>
+          </div>
+          <div class="panel-header-actions">
+            <button class="btn btn-secondary btn-sm" id="telemetry-pause-btn" type="button" data-i18n="pauseStream">Pause sampling</button>
+          </div>
+        </div>
+
+        <div class="telemetry-scroll">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="statOps">Commands / sec</span>
+              <span class="stat-value mono" id="stat-ops">1,420</span>
+              <span class="stat-meta mono" id="stat-ops-delta">+4.2% vs baseline</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="statHit">Cache hit ratio</span>
+              <span class="stat-value mono" id="stat-hit">96.4%</span>
+              <span class="stat-meta mono" id="stat-hits-count">14,820 hits / 553 misses</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="statMem">Dataset memory</span>
+              <span class="stat-value mono" id="stat-mem">0 KB</span>
+              <span class="stat-meta mono" id="stat-keys-total">0 keys in active DB</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label" data-i18n="statClients">Connected clients</span>
+              <span class="stat-value mono" id="stat-clients">4</span>
+              <span class="stat-meta mono" id="stat-uptime">uptime 04d 11h</span>
+            </div>
+          </div>
+
+          <div class="telemetry-grid-main">
+            <div class="card chart-card">
+              <div class="card-head">
+                <h3 data-i18n="throughputChart">Throughput & latency (last 40 samples)</h3>
+                <div class="chart-legend mono">
+                  <span class="legend-item"><i class="dot-accent"></i>ops/s</span>
+                  <span class="legend-item"><i class="dot-muted"></i>p95 ms</span>
+                </div>
+              </div>
+              <canvas id="ops-chart" class="ops-canvas" width="760" height="240"></canvas>
+            </div>
+
+            <div class="card breakdown-card">
+              <div class="card-head">
+                <h3 data-i18n="memoryByType">Memory by data type</h3>
+              </div>
+              <div class="stacked-bar" id="type-stacked-bar"></div>
+              <div class="breakdown-list" id="type-breakdown-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 data-i18n="largestKeys">Largest keys in current database</h3>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colKey">Key</th>
+                  <th data-i18n="colType">Type</th>
+                  <th data-i18n="colTtl">TTL</th>
+                  <th class="align-right" data-i18n="colSize">Size</th>
+                </tr>
+              </thead>
+              <tbody id="top-keys-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: Pub/Sub Monitor -->
+      <section class="view" id="view-pubsub">
+        <div class="panel-header">
+          <div>
+            <h2 data-i18n="pubsubTitle">Pub/Sub Monitor</h2>
+            <p class="panel-sub" data-i18n="pubsubSub">Subscribe to channels, inspect incoming payloads, and publish test events.</p>
+          </div>
+          <div class="panel-header-actions">
+            <button class="btn btn-secondary btn-sm" id="pubsub-clear-btn" type="button" data-i18n="clearFeed">Clear feed</button>
+          </div>
+        </div>
+
+        <div class="pubsub-layout">
+          <div class="card pubsub-controls">
+            <h3 data-i18n="channels">Channels</h3>
+            <form class="inline-form" id="sub-form">
+              <input id="sub-channel-input" class="input mono" type="text" placeholder="events:orders" required />
+              <button class="btn btn-secondary btn-sm" type="submit" data-i18n="subscribe">Subscribe</button>
+            </form>
+            <div class="channel-list" id="channel-list"></div>
+
+            <div class="divider-h"></div>
+
+            <h3 data-i18n="publishMessage">Publish message</h3>
+            <form class="stack-form" id="pub-form">
+              <label class="field-label" data-i18n="channel">Channel</label>
+              <input id="pub-channel-input" class="input mono" type="text" value="events:orders" required />
+              <label class="field-label" data-i18n="payload">Payload</label>
+              <textarea id="pub-payload-input" class="textarea mono" rows="4">{"event":"order.paid","orderId":"ORD-9841","amount":129.50}</textarea>
+              <button class="btn btn-primary btn-sm" type="submit" data-i18n="publish">Publish</button>
+            </form>
+          </div>
+
+          <div class="card pubsub-feed-card">
+            <div class="card-head">
+              <h3 data-i18n="liveStream">Message stream</h3>
+              <span class="meta-text mono" id="pubsub-msg-count">0 messages</span>
+            </div>
+            <div class="pubsub-feed" id="pubsub-feed"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: New Key -->
+  <div class="modal-backdrop hidden" id="modal-new-key" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 data-i18n="createNewKey">Create Redis / Valkey key</h3>
+        <button class="btn btn-icon-sm modal-close" data-close="modal-new-key" type="button" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="new-key-form" class="modal-body stack-form">
+        <div class="form-row-2">
+          <div>
+            <label class="field-label" data-i18n="keyName">Key name</label>
+            <input id="nk-name" class="input mono" type="text" placeholder="cache:homepage:banner" required />
+          </div>
+          <div>
+            <label class="field-label" data-i18n="dataType">Type</label>
+            <input type="hidden" id="nk-type" value="string" />
+            <div class="custom-select" id="nk-type-picker">
+              <button class="input custom-select-btn" id="nk-type-btn" type="button" aria-expanded="false">
+                <span class="custom-select-val">
+                  <span class="type-tag t-string" id="nk-type-tag">string</span>
+                  <span id="nk-type-label">String</span>
+                </span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="custom-select-menu hidden" id="nk-type-menu" role="listbox">
+                <button class="custom-select-opt active" type="button" data-value="string" data-label="String"><span class="type-tag t-string">string</span><span>String</span></button>
+                <button class="custom-select-opt" type="button" data-value="json" data-label="JSON"><span class="type-tag t-json">json</span><span>JSON</span></button>
+                <button class="custom-select-opt" type="button" data-value="hash" data-label="Hash"><span class="type-tag t-hash">hash</span><span>Hash</span></button>
+                <button class="custom-select-opt" type="button" data-value="list" data-label="List"><span class="type-tag t-list">list</span><span>List</span></button>
+                <button class="custom-select-opt" type="button" data-value="set" data-label="Set"><span class="type-tag t-set">set</span><span>Set</span></button>
+                <button class="custom-select-opt" type="button" data-value="zset" data-label="Sorted Set"><span class="type-tag t-zset">zset</span><span>Sorted Set</span></button>
+                <button class="custom-select-opt" type="button" data-value="stream" data-label="Stream"><span class="type-tag t-stream">stream</span><span>Stream</span></button>
+                <button class="custom-select-opt" type="button" data-value="geo" data-label="Geospatial"><span class="type-tag t-geo">geo</span><span>Geospatial</span></button>
+                <button class="custom-select-opt" type="button" data-value="hll" data-label="HyperLogLog"><span class="type-tag t-hll">hll</span><span>HyperLogLog</span></button>
+                <button class="custom-select-opt" type="button" data-value="bitmap" data-label="Bitmap"><span class="type-tag t-bitmap">bitmap</span><span>Bitmap</span></button>
+                <button class="custom-select-opt" type="button" data-value="rejson" data-label="JSON Doc (Redis / Valkey)"><span class="type-tag t-rejson">rejson</span><span>JSON Doc (Redis / Valkey)</span></button>
+                <button class="custom-select-opt" type="button" data-value="bloom" data-label="Bloom Filter"><span class="type-tag t-bloom">bloom</span><span>Bloom Filter</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" data-i18n="ttlOptional">TTL (seconds, optional)</label>
+          <input id="nk-ttl" class="input mono" type="number" min="1" placeholder="Leave empty for no expiration" />
+        </div>
+        <div>
+          <div class="field-head-row">
+            <label class="field-label" id="nk-value-label" data-i18n="initialValue">Initial value</label>
+            <div class="seg-tabs hidden" id="nk-mode-tabs">
+              <button class="seg-tab active" type="button" data-nk-mode="builder" data-i18n="listBuilder">List builder</button>
+              <button class="seg-tab" type="button" data-nk-mode="text" data-i18n="textEditor">Text / JSON</button>
+            </div>
+          </div>
+          <div id="nk-text-box">
+            <textarea id="nk-value" class="textarea mono" rows="5" placeholder="Hello from Redis &amp; Valkey Viewer"></textarea>
+            <p class="field-hint mono" id="nk-hint">Enter plain text or JSON.</p>
+          </div>
+          <div id="nk-builder-box" class="hidden">
+            <div class="builder-rows" id="nk-builder-rows"></div>
+            <button class="btn btn-secondary btn-sm" id="nk-builder-add-btn" type="button">+ <span data-i18n="addItem">Add item</span></button>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary btn-sm modal-close" data-close="modal-new-key" type="button" data-i18n="cancel">Cancel</button>
+          <button class="btn btn-primary btn-sm" type="submit" data-i18n="createKey">Create key</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Connection Settings -->
+  <div class="modal-backdrop hidden" id="modal-connection" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 data-i18n="connectionSettings">Connection settings</h3>
+        <button class="btn btn-icon-sm modal-close" data-close="modal-connection" type="button" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body stack-form">
+        <div class="mode-switch">
+          <button class="mode-option active" id="mode-sandbox-btn" type="button">
+            <strong data-i18n="sandboxMode">Browser Sandbox</strong>
+            <span data-i18n="sandboxDesc">Runs entirely in HTML/CSS/JS with an in-memory Redis / Valkey engine.</span>
+          </button>
+          <button class="mode-option" id="mode-bun-btn" type="button">
+            <strong data-i18n="liveBunMode">Live Bun Bridge</strong>
+            <span data-i18n="liveBunDesc">Connects to a real Redis or Valkey server via the included Bun server.ts proxy.</span>
+          </button>
+        </div>
+
+        <div id="bun-config-box" class="hidden stack-form">
+          <div id="cfg-passcode-wrap" class="hidden">
+            <label class="field-label" data-i18n="passcodeLabel">Server passcode</label>
+            <input id="cfg-passcode" class="input mono" type="password" autocomplete="off" placeholder="Enter access passcode" />
+          </div>
+          <div id="cfg-profile-wrap" class="hidden">
+            <label class="field-label" data-i18n="profileLabel">Server profile</label>
+            <select id="cfg-profile-select" class="input mono"></select>
+          </div>
+          <div id="cfg-bridge-wrap">
+            <label class="field-label" data-i18n="bridgeEndpoint">Bun bridge URL</label>
+            <input id="cfg-bridge-url" class="input mono" type="text" value="http://localhost:3456" autocomplete="off" />
+          </div>
+          <div id="cfg-uri-wrap">
+            <label class="field-label" data-i18n="redisUri">Redis / Valkey URI (kept in server memory only)</label>
+            <input id="cfg-redis-url" class="input mono" type="password" placeholder="rediss:// or valkeys://user:pass@host:port" autocomplete="off" />
+          </div>
+          <label class="bulk-select-label">
+            <input id="cfg-read-only" class="key-check" type="checkbox" />
+            <span data-i18n="readOnlyOption">Read-Only mode (block all edits & deletes)</span>
+          </label>
+          <div class="code-callout">
+            <span class="field-label" data-i18n="ephemeralNote">Credentials clear automatically when this tab or browser closes.</span>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button class="btn btn-secondary btn-sm modal-close" data-close="modal-connection" type="button" data-i18n="close">Close</button>
+          <button class="btn btn-primary btn-sm" id="apply-conn-btn" type="button" data-i18n="connect">Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Import / Export -->
+  <div class="modal-backdrop hidden" id="modal-import-export" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 data-i18n="importExportTitle">Import / Export JSON</h3>
+        <button class="btn btn-icon-sm modal-close" data-close="modal-import-export" type="button" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body stack-form">
+        <div class="io-actions-bar">
+          <button class="btn btn-secondary btn-sm" id="export-preview-btn" type="button" data-i18n="loadExport">Generate export JSON</button>
+          <button class="btn btn-secondary btn-sm" id="export-download-btn" type="button" data-i18n="downloadJson">Download .json</button>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+            <span data-i18n="uploadFile">Upload .json</span>
+            <input id="import-file-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <div>
+          <label class="field-label" data-i18n="jsonPayloadLabel">Dataset JSON (array of { key, type, value, ttl } or key-value object)</label>
+          <textarea id="io-json-textarea" class="textarea mono" rows="10" placeholder='[{"key":"demo:hello","type":"string","value":"world","ttl":60}]'></textarea>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary btn-sm modal-close" data-close="modal-import-export" type="button" data-i18n="close">Close</button>
+          <button class="btn btn-primary btn-sm" id="import-apply-btn" type="button" data-i18n="importBtn">Import into DB</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Command Palette -->
+  <div class="modal-backdrop hidden" id="modal-palette" role="dialog" aria-modal="true">
+    <div class="palette-box">
+      <div class="palette-search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="palette-input" class="palette-input mono" type="text" placeholder="Type a key name or action..." autocomplete="off" />
+        <kbd class="kbd">ESC</kbd>
+      </div>
+      <div class="palette-results" id="palette-results"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script defer src="./app.js"></script>
+</body>
+</html>

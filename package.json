@@ -1,0 +1,13 @@
+{
+  "name": "redis-valkey-viewer",
+  "version": "1.0.0",
+  "description": "Hardened, zero-persistence web inspector, CLI console, telemetry & Pub/Sub monitor for Redis and Valkey.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run server.ts",
+    "dev": "bun --watch server.ts",
+    "build": "bun build server.ts --target=bun --outdir dist",
+    "test": "bun test --timeout 15000"
+  }
+}
