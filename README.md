@@ -1,6 +1,6 @@
 # Redis & Valkey Viewer
 
-> **Attack-hardened, zero-persistence web inspector, CLI console, live telemetry dashboard, and Pub/Sub monitor for Redis & Valkey.**  
+> **Fast, zero-persistence web GUI, CLI console, live telemetry dashboard, and Pub/Sub monitor for Redis & Valkey.**  
 > Built with vanilla HTML/CSS/JavaScript and a lightweight **Bun** backend (`server.ts`).
 
 > [!TIP]

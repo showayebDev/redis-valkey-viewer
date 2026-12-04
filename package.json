@@ -1,7 +1,7 @@
 {
   "name": "redis-valkey-viewer",
   "version": "1.0.0",
-  "description": "Hardened, zero-persistence web inspector, CLI console, telemetry & Pub/Sub monitor for Redis and Valkey.",
+  "description": "Zero-persistence web GUI, CLI console, telemetry & Pub/Sub monitor for Redis and Valkey.",
   "private": true,
   "type": "module",
   "scripts": {
