@@ -9,5 +9,6 @@
     "dev": "bun --watch server.ts",
     "build": "bun build server.ts --target=bun --outdir dist",
     "test": "bun test --timeout 15000"
-  }
+  },
+  "license": "MIT"
 }
