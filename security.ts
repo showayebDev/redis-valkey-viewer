@@ -25,6 +25,7 @@ export interface AppConfig {
   maxBodyBytes: number;
   ephemeralSandbox: boolean;
   trustProxy: boolean;
+  generatedPasscode?: string;
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
@@ -80,6 +81,18 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     ephemeralSandbox: env.EPHEMERAL_SANDBOX !== "false",
     trustProxy: env.TRUST_PROXY === "true",
   };
+
+  if (
+    cfg.appMode === "production" &&
+    !cfg.appPasscode &&
+    !cfg.appPasscodeHash &&
+    cfg.redisProfiles.length === 0 &&
+    env.AUTO_PASSCODE === "true"
+  ) {
+    const generated = crypto.randomBytes(12).toString("base64url");
+    cfg.appPasscode = generated;
+    cfg.generatedPasscode = generated;
+  }
 
   validateStartupConfig(cfg);
   return cfg;

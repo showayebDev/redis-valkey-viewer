@@ -39,6 +39,7 @@ Open `http://127.0.0.1:3456` (or `index.html` directly for pure in-memory Browse
    docker build -t redis-valkey-viewer .
    docker run -p 127.0.0.1:3456:3456 -e TRUST_PROXY=true -e APP_PASSCODE_HASH="..." redis-valkey-viewer
    ```
+   *(If started without `APP_PASSCODE` / `APP_PASSCODE_HASH`, the Docker image auto-generates a secure one-time boot passcode (`AUTO_PASSCODE=true`) and prints it in the container logs.)*
 
 ## GitHub Packages (GHCR)
 

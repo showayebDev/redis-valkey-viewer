@@ -11,8 +11,13 @@ import {
 import { createRedisViewerServer, detectServerEngine } from "../server.ts";
 
 describe("Security Config & SSRF Guards (Redis & Valkey)", () => {
-  test("APP_MODE=production fails closed without auth or profiles", () => {
+  test("APP_MODE=production fails closed without auth or profiles, unless AUTO_PASSCODE=true", () => {
     expect(() => loadConfig({ APP_MODE: "production" })).toThrow();
+
+    const autoCfg = loadConfig({ APP_MODE: "production", AUTO_PASSCODE: "true" });
+    expect(autoCfg.appMode).toBe("production");
+    expect(typeof autoCfg.generatedPasscode).toBe("string");
+    expect(autoCfg.appPasscode).toBe(autoCfg.generatedPasscode!);
   });
 
   test("APP_MODE=production boots when APP_PASSCODE or VALKEY_PROFILES is configured", () => {

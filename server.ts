@@ -1288,4 +1288,8 @@ export function createRedisViewerServer(
 if (import.meta.main) {
   const { server, cfg } = createRedisViewerServer();
   console.log(`Redis & Valkey Viewer (${cfg.appMode}) running at ${server.url}`);
+  if (cfg.generatedPasscode) {
+    console.log(`[SECURITY] Generated one-time boot passcode: ${cfg.generatedPasscode}`);
+    console.log("[SECURITY] Pass APP_PASSCODE_HASH or APP_PASSCODE (or APP_MODE=local) to override.");
+  }
 }
