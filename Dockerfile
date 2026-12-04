@@ -1,7 +1,7 @@
 FROM oven/bun:1-alpine
 
 WORKDIR /app
-COPY index.html styles.css app.js security.ts server.ts ./
+COPY index.html styles.css app.js security.ts server.ts LICENSE ./
 
 ENV APP_MODE=production
 ENV AUTO_PASSCODE=true
